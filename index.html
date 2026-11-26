@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModelStudio — Screener-Powered Financial Models</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0B2545; --navy2:#0E2E54; --mid:#1355A0; --gold:#C9A227; --amber:#B07514;
+    --green:#1E8449; --red:#C0392B; --ink:#111827; --gray:#6B7280; --line:#22364F;
+    --card:#10294A; --bg:#081A33; --txt:#E8EEF6; --muted:#9DB8D6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  body{background:var(--bg); color:var(--txt); min-height:100vh}
+  header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%); border-bottom:3px solid var(--gold); padding:18px 28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px}
+  .logo{font-size:22px; font-weight:800; letter-spacing:.5px}
+  .logo span{color:var(--gold)}
+  .logo small{display:block; font-size:11px; color:var(--muted); font-weight:400; letter-spacing:1.5px; margin-top:2px}
+  .searchwrap{position:relative; width:min(480px,92vw)}
+  .searchwrap input{width:100%; padding:13px 18px; font-size:15px; border-radius:10px; border:1.5px solid var(--line); background:#0C2140; color:var(--txt); outline:none; transition:.2s}
+  .searchwrap input:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,162,39,.18)}
+  .ac{position:absolute; top:52px; left:0; right:0; background:#fff; color:var(--ink); border-radius:10px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.45); z-index:50; display:none}
+  .ac div{padding:11px 16px; cursor:pointer; font-size:14px; border-bottom:1px solid #eef2f7}
+  .ac div:hover{background:#F0F6FF}
+  .ac div b{color:var(--mid)}
+  main{max-width:1200px; margin:0 auto; padding:26px 20px 60px}
+  .hero{text-align:center; padding:60px 20px}
+  .hero h1{font-size:30px; font-weight:800; margin-bottom:12px}
+  .hero h1 em{color:var(--gold); font-style:normal}
+  .hero p{color:var(--muted); font-size:15px; max-width:640px; margin:0 auto 26px; line-height:1.6}
+  .chips{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .chip{padding:8px 16px; border:1px solid var(--line); border-radius:99px; font-size:13px; cursor:pointer; background:var(--card); transition:.15s}
+  .chip:hover{border-color:var(--gold); color:var(--gold)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 24px; margin-bottom:20px; box-shadow:0 6px 22px rgba(0,0,0,.25)}
+  .card h2{font-size:15px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--gold); margin-bottom:14px; display:flex; justify-content:space-between; align-items:baseline}
+  .card h2 small{color:var(--muted); font-weight:400; letter-spacing:0; text-transform:none; font-size:11.5px}
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:right; font-weight:600; white-space:nowrap}
+  th:first-child, td:first-child{text-align:left}
+  td{padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+  tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+  td.pos{color:#4ADE80} td.neg{color:#F87171}
+  .statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px}
+  .stat{background:#0C2140; border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+  .stat .k{font-size:10.5px; color:var(--muted); letter-spacing:1px; text-transform:uppercase}
+  .stat .v{font-size:20px; font-weight:800; margin-top:5px}
+  .verdict{display:flex; align-items:center; gap:26px; flex-wrap:wrap}
+  .badge{font-size:22px; font-weight:800; padding:10px 26px; border-radius:12px; letter-spacing:1px}
+  .b-buy{background:rgba(30,132,73,.18); color:#4ADE80; border:1.5px solid #1E8449}
+  .b-acc{background:rgba(122,154,1,.18); color:#B5D33D; border:1.5px solid #7A9A01}
+  .b-hold{background:rgba(176,117,20,.18); color:#F5B942; border:1.5px solid #B07514}
+  .b-red{background:rgba(192,57,43,.18); color:#F87171; border:1.5px solid #C0392B}
+  .vnum{font-size:26px; font-weight:800}
+  .vlab{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  @media(max-width:600px){
+    header{padding:14px 16px}
+    main{padding:18px 12px 50px}
+    .hero{padding:36px 8px}
+    .hero h1{font-size:23px}
+    .card{padding:16px 14px}
+    .cmpname{font-size:20px}
+    .badge{font-size:18px; padding:8px 18px}
+    .vnum{font-size:22px}
+    table{font-size:12px}
+    .chartbox{padding:8px}
+  }
+  .chartbox{background:#fff; border-radius:12px; padding:14px; min-height:300px}
+  .heat td{font-weight:700; color:#0B2545}
+  .spinner{width:46px; height:46px; border:4px solid var(--line); border-top-color:var(--gold); border-radius:50%; animation:sp 1s linear infinite; margin:60px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .err{background:rgba(192,57,43,.15); border:1px solid var(--red); color:#FCA5A5; padding:14px 18px; border-radius:10px; margin:20px 0; font-size:14px}
+  .btn{display:inline-block; background:var(--gold); color:var(--navy); font-weight:800; padding:11px 22px; border-radius:10px; border:none; font-size:14px; cursor:pointer; text-decoration:none; letter-spacing:.4px; transition:.15s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent; border:1.5px solid var(--line); color:var(--muted)}
+  .footnote{color:var(--muted); font-size:11.5px; line-height:1.6; margin-top:8px}
+  .methodtag{font-size:12px; background:rgba(19,85,160,.25); border:1px solid var(--mid); padding:4px 12px; border-radius:99px; color:#8FBCE6}
+  #app{display:none}
+  .about{color:var(--muted); font-size:13.5px; line-height:1.65}
+  .cmpname{font-size:24px; font-weight:800}
+  .src{font-size:12px; color:var(--muted)} .src a{color:var(--gold)}
+  .sens-note{font-size:12px; color:var(--muted); margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Model<span>Studio</span><small>SCREENER-POWERED FINANCIAL MODELS</small></div>
+  <div class="searchwrap">
+    <input id="q" type="text" placeholder="Type any company — e.g. Grasim, TCS, Zomato, HDFC Bank…" autocomplete="off">
+    <div class="ac" id="ac"></div>
+  </div>
+</header>
+
+<main>
+  <div class="hero" id="hero">
+    <h1>Institutional-grade financial models, <em>on demand</em></h1>
+    <p>Search any NSE/BSE-listed company. We pull live fundamentals from Screener, project 5 years across Bear / Base / Bull scenarios, value it (DCF / exit-P/E / justified P/BV — auto-selected), and hand you a downloadable PDF report.</p>
+    <div class="chips">
+      <div class="chip" data-s="GRASIM">Grasim</div>
+      <div class="chip" data-s="TCS">TCS</div>
+      <div class="chip" data-s="RELIANCE">Reliance</div>
+      <div class="chip" data-s="HDFCBANK">HDFC Bank</div>
+      <div class="chip" data-s="ZOMATO">Zomato</div>
+      <div class="chip" data-s="TITAN">Titan</div>
+    </div>
+  </div>
+  <div id="loading" style="display:none"><div class="spinner"></div>
+    <p style="text-align:center;color:var(--muted)">Fetching from Screener &amp; building model…</p></div>
+  <div id="errbox"></div>
+  <div id="app"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt0 = v => v==null ? '—' : Math.round(v).toLocaleString('en-IN');
+const fmt1 = v => v==null ? '—' : (+v).toLocaleString('en-IN',{maximumFractionDigits:1});
+const pct  = v => v==null ? '—' : (+v).toFixed(1)+'%';
+let charts = [];
+
+// ---------- autocomplete
+let tmr;
+$('q').addEventListener('input', e => {
+  clearTimeout(tmr);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('ac').style.display='none'; return; }
+  tmr = setTimeout(async () => {
+    try {
+      const r = await fetch('/api/search?q='+encodeURIComponent(q));
+      const list = await r.json();
+      if (!list.length) { $('ac').style.display='none'; return; }
+      $('ac').innerHTML = list.map(c =>
+        `<div data-url="${c.url}"><b>${c.name}</b> <span style="color:#6B7280;font-size:12px">${c.url}</span></div>`).join('');
+      $('ac').style.display='block';
+      document.querySelectorAll('#ac div').forEach(d =>
+        d.onclick = () => { $('ac').style.display='none'; $('q').value = d.textContent; loadModel(d.dataset.url); });
+    } catch(e) {}
+  }, 260);
+});
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  $('q').value = c.dataset.s; loadModel('/company/'+c.dataset.s+'/consolidated/');
+});
+
+// ---------- load model
+async function loadModel(url){
+  $('hero').style.display='none'; $('app').style.display='none'; $('errbox').innerHTML='';
+  $('loading').style.display='block';
+  try {
+    const r = await fetch('/api/model?url='+encodeURIComponent(url));
+    const m = await r.json();
+    if (!r.ok) throw new Error(m.error || 'Failed');
+    render(m);
+  } catch(e){
+    $('errbox').innerHTML = `<div class="err">⚠ ${e.message}. Try another company (some symbols differ on Screener — search by name).</div>`;
+  } finally { $('loading').style.display='none'; }
+}
+
+// ---------- inline PDF view (preview iframe blocks real downloads, so render in-page + save to workspace)
+async function viewPDF(url){
+  const btn = $('pdfbtn'); const old = btn.textContent;
+  btn.textContent = '⏳ Building PDF…'; btn.disabled = true;
+  try{
+    const r = await fetch('/api/pdf_pages?url='+url);
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error||'Failed to build PDF');
+    $('pdfview').innerHTML = `<div class="card">
+      <h2>PDF Report — ${d.name} <small>4 pages · institutional format</small></h2>
+      <p class="footnote" style="margin-bottom:14px">Preview below. Use the <b style="color:var(--gold)">⬇ Download PDF</b> button at the top to save the file.</p>
+      ${d.pages.map(p=>`<img src="${p}" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;display:block">`).join('')}
+    </div>`;
+    $('pdfview').scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){
+    $('pdfview').innerHTML = `<div class="err">⚠ ${e.message}</div>`;
+  }finally{
+    btn.textContent = old; btn.disabled = false;
+  }
+}
+
+function rating(up){
+  if (up==null) return ['N/A','b-hold'];
+  if (up>=15) return ['BUY','b-buy'];
+  if (up>=5)  return ['ACCUMULATE','b-acc'];
+  if (up>=-5) return ['HOLD','b-hold'];
+  if (up>=-15) return ['REDUCE','b-red'];
+  return ['AVOID','b-red'];
+}
+const sgn = v => v==null?'—':`<span style="color:${v>=0?'#4ADE80':'#F87171'}">${v>=0?'+':''}${v.toFixed(1)}%</span>`;
+
+function render(m){
+  charts.forEach(c=>c.destroy()); charts=[];
+  const v = m.val||{}; const [rt, rc] = rating(v.upside);
+  const yrs = m.years.map(y=>y.replace('Mar ','FY'));
+  const projYrs = m.proj.Base.map(r=>r.yr);
+  const up = v.upside;
+
+  let valRows = '';
+  if (v.ev_pg!=null){
+    valRows = `
+      ${v.dcf_ps!=null?`<tr><td>Intrinsic value — DCF leg</td><td>₹${fmt0(v.dcf_ps)}</td></tr>
+      <tr><td>Earnings-multiple leg (persistence)</td><td>₹${fmt0(v.em_ps)}</td></tr>`:''}
+      <tr><td>PV of explicit FCFF (FY27E–FY31E)</td><td>₹${fmt0(v.pv_exp)} Cr</td></tr>
+      <tr><td>Terminal value — perpetuity (g ${fmt1(m.tg)}%)</td><td>₹${fmt0(v.tv_pg)} Cr</td></tr>
+      <tr><td>Terminal value — exit multiple (${fmt1(m.exit_mult)}x)</td><td>₹${fmt0(v.tv_em)} Cr</td></tr>
+      <tr><td><b>Equity value (avg., net of debt)</b></td><td><b>₹${fmt0(v.eq)} Cr</b></td></tr>`;
+  } else if (v.g_pat!=null){
+    valRows = `
+      <tr><td>Attributable EPS (P/E-implied)</td><td>₹${fmt1(v.eps_attrib)}</td></tr>
+      <tr><td>Model earnings CAGR</td><td>${fmt1(v.g_pat)}%</td></tr>
+      <tr><td>Exit P/E applied (multiple persistence)</td><td>${fmt1(v.exit_pe)}x</td></tr>`;
+  } else if (v.ps_pe!=null){
+    valRows = `
+      <tr><td>Earnings growth (g)</td><td>${fmt1(v.g)}%</td></tr>
+      <tr><td>Fair value — forward P/E leg (${fmt1(v.exit_pe)}x)</td><td>₹${fmt0(v.ps_pe)}</td></tr>
+      <tr><td>Fair value — justified P/BV leg</td><td>₹${fmt0(v.ps_pb)}</td></tr>`;
+  }
+
+  // sensitivity grid (html heat table)
+  let sens = '';
+  if (v.grid && v.grid.length){
+    const xs = v.tgs, ys = v.waccs;
+    const flat = v.grid.flat().filter(x=>x!=null);
+    const lo = Math.min(...flat), hi = Math.max(...flat);
+    const colr = x => {
+      if (x==null) return '#eee';
+      const t = (x-lo)/((hi-lo)||1);
+      const r = Math.round(220 - 120*t), g2 = Math.round(80 + 140*t), b2 = Math.round(70 + 40*t);
+      return `rgb(${r},${g2},${b2})`;
+    };
+    sens = `<table class="heat"><tr><th style="text-align:left">${v.grid_y||'Y'} \\ ${v.grid_x||'X'}</th>${xs.map(x=>`<th>${fmt1(x)}</th>`).join('')}</tr>` +
+      v.grid.map((row,i)=>`<tr><td style="font-weight:700">${fmt1(ys[i])}</td>` +
+        row.map(x=>`<td style="background:${colr(x)}">${x==null?'—':'₹'+fmt0(x)}</td>`).join('')+'</tr>').join('') + '</table>';
+  }
+
+  const histRow = (lbl, arr, f) => `<tr><td>${lbl}</td>${arr.map(x=>`<td>${f?f(x):fmt0(x)}</td>`).join('')}</tr>`;
+  const pb = m.proj.Base;
+  const scen = m.scen;
+
+  $('app').innerHTML = `
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:flex-start">
+      <div style="flex:1;min-width:260px">
+        <div class="cmpname">${m.name}</div>
+        <div class="src">Source: <a href="https://www.screener.in${m.url}" target="_blank">screener.in${m.url}</a> · ${v.method||''}</div>
+        <p class="about" style="margin-top:10px">${(m.about||'').slice(0,420)}${(m.about||'').length>420?'…':''}</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="methodtag">${v.method||''}</span>
+        <button class="btn" id="pdfbtn" onclick="viewPDF('${encodeURIComponent(m.url)}')">📄 Preview PDF Report</button>
+        <a class="btn ghost" href="/api/pdf?url=${encodeURIComponent(m.url)}" download>⬇ Download PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdfview"></div>
+  <div class="card"><div class="verdict">
+    <div><div class="vlab">Rating</div><div class="badge ${rc}">${rt}</div></div>
+    <div><div class="vlab">Current Price</div><div class="vnum">₹${fmt0(m.cmp)}</div></div>
+    <div><div class="vlab">Fair Value</div><div class="vnum" style="color:${up>=0?'#4ADE80':'#F87171'}">₹${fmt0(v.ps)}</div></div>
+    <div><div class="vlab">Upside / Downside</div><div class="vnum">${up==null?'—':(up>=0?'+':'')+up.toFixed(1)+'%'}</div></div>
+    <div><div class="vlab">Bear / Bull</div><div style="font-size:15px;font-weight:700;margin-top:6px">₹${fmt0(v.fair_bear)} / ₹${fmt0(v.fair_bull)}</div></div>
+  </div></div>
+
+  <div class="card"><h2>Key Metrics <small>latest, per Screener</small></h2>
+    <div class="statgrid">
+      <div class="stat"><div class="k">Market Cap</div><div class="v">₹${fmt0((m.mcap||0)/1000)}K Cr</div></div>
+      <div class="stat"><div class="k">Stock P/E</div><div class="v">${fmt1(m.pe)}x</div></div>
+      <div class="stat"><div class="k">Book Value</div><div class="v">₹${fmt0(m.bv)}</div></div>
+      <div class="stat"><div class="k">ROE</div><div class="v">${pct(m.roe)}</div></div>
+      <div class="stat"><div class="k">ROCE</div><div class="v">${pct(m.roce)}</div></div>
+      <div class="stat"><div class="k">Div Yield</div><div class="v">${pct(m.dy)}</div></div>
+      <div class="stat"><div class="k">Rev CAGR 5y</div><div class="v">${pct(m.cagr5)}</div></div>
+      <div class="stat"><div class="k">Promoters</div><div class="v">${pct((m.shp.promoters||[]).slice(-1)[0])}</div></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Historical vs Projected — Revenue &amp; Margin</h2>
+    <div class="chartbox"><canvas id="c1"></canvas></div></div>
+
+  <div class="card"><h2>Free Cash Flow — Bear / Base / Bull</h2>
+    <div class="chartbox"><canvas id="c2"></canvas></div></div>
+
+  <div class="grid2">
+    <div class="card"><h2>Historical Financials <small>₹ Cr · per Screener</small></h2>
+      <div style="overflow-x:auto"><table>
+        <tr><th>Particulars</th>${yrs.map(y=>`<th>${y}</th>`).join('')}</tr>
+        ${histRow('Revenue', m.sales)}
+        ${histRow('Operating Profit', m.op)}
+        ${histRow('OPM %', m.opm, fmt1)}
+        ${histRow('Net Profit', m.net_profit)}
+        ${histRow('EPS (₹)', m.eps, fmt1)}
+        ${histRow('Borrowings', m.borrowings||[])}
+      </table></div>
+    </div>
+    <div class="card"><h2>Projections — Base Case <small>₹ Cr</small></h2>
+      <div style="overflow-x:auto"><table>
+        <tr><th>Particulars</th>${projYrs.map(y=>`<th>${y}</th>`).join('')}</tr>
+        <tr><td>Revenue</td>${pb.map(r=>`<td>${fmt0(r.rev)}</td>`).join('')}</tr>
+        <tr><td>Growth %</td>${pb.map(r=>`<td>${fmt1(r.gg)}%</td>`).join('')}</tr>
+        <tr><td>Operating Profit</td>${pb.map(r=>`<td>${fmt0(r.ebitda)}</td>`).join('')}</tr>
+        <tr><td>Margin %</td>${pb.map(r=>`<td>${fmt1(r.opm)}%</td>`).join('')}</tr>
+        <tr><td>PAT</td>${pb.map(r=>`<td>${fmt0(r.pat)}</td>`).join('')}</tr>
+        <tr><td><b>FCFF</b></td>${pb.map(r=>`<td><b>${fmt0(r.fcff)}</b></td>`).join('')}</tr>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Scenario Assumptions <small>auto-derived from history</small></h2>
+    <div style="overflow-x:auto"><table>
+      <tr><th>Driver</th><th>Bear</th><th>Base</th><th>Bull</th></tr>
+      <tr><td>Revenue growth Y1 (fades 7%/yr)</td><td>${fmt1(scen.Bear.g)}%</td><td>${fmt1(scen.Base.g)}%</td><td>${fmt1(scen.Bull.g)}%</td></tr>
+      <tr><td>Margin path (from ${fmt1(m.opm[m.opm.length-1])}% OPM)</td><td>−200 bps</td><td>flat</td><td>+200 bps</td></tr>
+      <tr><td>Tax rate (median, 6-yr)</td><td colspan="3" style="text-align:center">${fmt1(m.med_tax)}%</td></tr>
+      <tr><td>Capex % of revenue (3-yr avg)</td><td colspan="3" style="text-align:center">${fmt1(m.capex_pct)}%</td></tr>
+      <tr><td>Cost of equity (CAPM: Rf 7.25% + β1.0 × ERP 6.75%) / WACC</td><td colspan="3" style="text-align:center">${fmt1(m.ke)}% / ${fmt1(m.wacc)}%</td></tr>
+    </table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Valuation Detail</h2>
+      <table>
+        <tr><th>Component</th><th>Value</th></tr>
+        ${valRows}
+        <tr><td>Bear fair value</td><td>₹${fmt0(v.fair_bear)}</td></tr>
+        <tr><td>Bull fair value</td><td>₹${fmt0(v.fair_bull)}</td></tr>
+        <tr><td><b>Implied fair value / CMP</b></td><td><b>₹${fmt0(v.ps)} / ₹${fmt0(m.cmp)}</b></td></tr>
+        <tr><td><b>Rating</b></td><td><b>${rt}</b></td></tr>
+      </table>
+    </div>
+    <div class="card"><h2>Sensitivity <small>implied ₹/share</small></h2>
+      <div style="overflow-x:auto">${sens || '<p class="footnote">Not applicable for this valuation method.</p>'}</div>
+      <p class="sens-note">Centre cell = base case. Method: ${v.method||''}.</p>
+    </div>
+  </div>
+
+  <div class="card"><h2>Disclosure</h2>
+    <p class="footnote">Auto-generated from public Screener.in data with generic driver assumptions. Projections and fair values are model estimates for screening/education only — not a SEBI-registered research report, not investment advice. Verify against official filings before acting. ₹ Cr unless stated.</p>
+  </div>`;
+
+  $('app').style.display='block';
+  window.scrollTo({top:0, behavior:'smooth'});
+
+  // charts
+  const histRev = m.sales, projRev = pb.map(r=>r.rev);
+  const histM = m.opm, projM = pb.map(r=>r.opm);
+  const labels = yrs.concat(projYrs);
+  const barCols = yrs.map(()=> '#0B2545').concat(projYrs.map(()=> '#8FBCE6'));
+  if (window.Chart){
+    charts.push(new Chart($('c1'), {data:{labels,
+      datasets:[
+        {type:'bar', label:'Revenue (₹ Cr)', data:histRev.concat(projRev), backgroundColor:barCols, yAxisID:'y', order:2},
+        {type:'line', label:'OPM %', data:histM.concat(projM), borderColor:'#E8A33D', backgroundColor:'#E8A33D', yAxisID:'y1', tension:.3, order:1, pointRadius:4}
+      ]},
+      options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+        scales:{y:{title:{display:true,text:'₹ Cr'}, grid:{color:'#eef2f7'}}, y1:{position:'right', title:{display:true,text:'OPM %'}, grid:{display:false}}}}}));
+    charts.push(new Chart($('c2'), {type:'line',
+      data:{labels:projYrs, datasets:[
+        {label:'Bull', data:m.proj.Bull.map(r=>r.fcff), borderColor:'#1E8449', tension:.3, pointRadius:4},
+        {label:'Base', data:pb.map(r=>r.fcff), borderColor:'#1355A0', borderWidth:3, tension:.3, pointRadius:5},
+        {label:'Bear', data:m.proj.Bear.map(r=>r.fcff), borderColor:'#C0392B', tension:.3, pointRadius:4}
+      ]},
+      options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+        scales:{y:{title:{display:true,text:'FCFF (₹ Cr)'}, grid:{color:'#eef2f7'}}}}}));
+    $('c1').parentElement.style.height='340px';
+    $('c2').parentElement.style.height='320px';
+  }
+}
+</script>
+</body>
+</html>
